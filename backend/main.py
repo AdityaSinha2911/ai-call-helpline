@@ -18,6 +18,8 @@ from contextlib import asynccontextmanager
 from typing import Optional
 import re
 import asyncio
+import os
+import hmac
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, status,APIRouter
@@ -149,11 +151,25 @@ app = FastAPI(
 # Without this, browsers will block cross-origin API calls.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5500", "http://127.0.0.1:5500"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_origins=[origin.strip() for origin in os.getenv(
+        "FRONTEND_ORIGINS",
+        "http://localhost:3000,http://localhost:5500,http://127.0.0.1:5500"
+    ).split(",") if origin.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Key"],
 )
+
+@app.middleware("http")
+async def protect_admin_routes(request: Request, call_next):
+    if request.url.path.startswith("/admin/"):
+        expected = os.getenv("ADMIN_API_KEY", "")
+        supplied = request.headers.get("X-Admin-Key", "")
+        if not expected:
+            return JSONResponse(status_code=503, content={"detail": "Admin access is not configured."})
+        if not supplied or not hmac.compare_digest(supplied, expected):
+            return JSONResponse(status_code=401, content={"detail": "Admin authentication required."})
+    return await call_next(request)
 
 app.include_router(voice_router)  
 
@@ -668,3 +684,7 @@ async def get_metrics():
         model_errors=metrics["model_errors"],
         uptime_seconds=round(time.time() - metrics["uptime_start"], 1)
     )
+
+// Import at the end because the web-chat router reuses handle_query from this module.
+from backend.web_chat import router as web_chat_router
+app.include_router(web_chat_router)
