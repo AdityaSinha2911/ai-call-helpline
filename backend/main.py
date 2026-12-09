@@ -162,6 +162,11 @@ app.add_middleware(
 
 @app.middleware("http")
 async def protect_admin_routes(request: Request, call_next):
+    if request.url.path == "/query":
+        expected_internal = os.getenv("INTERNAL_QUERY_KEY", "")
+        supplied_internal = request.headers.get("X-Internal-Query-Key", "")
+        if not expected_internal or not supplied_internal or not hmac.compare_digest(supplied_internal, expected_internal):
+            return JSONResponse(status_code=404, content={"detail": "Not found."})
     if request.url.path.startswith("/admin/"):
         expected = os.getenv("ADMIN_API_KEY", "")
         supplied = request.headers.get("X-Admin-Key", "")
