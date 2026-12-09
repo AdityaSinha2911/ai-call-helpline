@@ -1,6 +1,8 @@
 
 # AI Voice-Based College Helpline System 📞🤖
 
+> **Public project website:** `frontend/public/index.html` · **Interview demo setup:** see [DEPLOYMENT_SHOWCASE.md](DEPLOYMENT_SHOWCASE.md).
+
 An automated, voice-based AI support platform that handles real-time college queries (fees, exams, attendance, tickets) over regular phone calls without human intervention.
 
 The system uses a fine-tuned local LLM for natural speech generation, combined with deterministic Python code for strict logical control and database interaction.
