@@ -690,6 +690,6 @@ async def get_metrics():
         uptime_seconds=round(time.time() - metrics["uptime_start"], 1)
     )
 
-// Import at the end because the web-chat router reuses handle_query from this module.
+# Import at the end because the web-chat router reuses handle_query from this module.
 from backend.web_chat import router as web_chat_router
 app.include_router(web_chat_router)
