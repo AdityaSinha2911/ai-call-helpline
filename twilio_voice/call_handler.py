@@ -33,6 +33,7 @@ import logging
 import httpx
 import asyncio
 import random
+import os
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 from twilio.twiml.voice_response import VoiceResponse, Gather
@@ -614,7 +615,7 @@ async def _call_ai(
         }
 
         async with httpx.AsyncClient(timeout=90.0) as client:  # timeout time increased
-            resp = await client.post(BACKEND_QUERY_URL, json=payload)
+            resp = await client.post(BACKEND_QUERY_URL, json=payload, headers={"X-Internal-Query-Key": os.getenv("INTERNAL_QUERY_KEY", "")})
             resp.raise_for_status()
             data = resp.json()
             answer = data.get("answer", "").strip()
