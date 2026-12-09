@@ -3,10 +3,16 @@
 const API = (window.HELPLINE_API_BASE || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 async function apiRequest(path, options = {}) {
+  let adminKey = sessionStorage.getItem("helpline_admin_key") || "";
+  if (path.startsWith("/admin/") && !adminKey) {
+    adminKey = window.prompt("Enter the admin API key configured on the backend:") || "";
+    if (adminKey) sessionStorage.setItem("helpline_admin_key", adminKey);
+  }
   const response = await fetch(`${API}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options
+    ...options,
+    headers: { "Content-Type": "application/json", ...(path.startsWith("/admin/") ? { "X-Admin-Key": adminKey } : {}), ...(options.headers || {}) }
   });
+  if (response.status === 401) sessionStorage.removeItem("helpline_admin_key");
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(payload.detail || payload.message || `Request failed (${response.status})`);

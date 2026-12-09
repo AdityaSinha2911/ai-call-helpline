@@ -33,3 +33,5 @@ Thumbs.db
 
 #random files
 test.py
+# Public showcase demo conversation database
+backend/web_chat.db
