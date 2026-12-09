@@ -157,11 +157,14 @@ app.add_middleware(
     ).split(",") if origin.strip()],
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Admin-Key"],
+    allow_headers=["Content-Type", "X-Admin-Key", "X-Internal-Query-Key"],
 )
 
 @app.middleware("http")
 async def protect_admin_routes(request: Request, call_next):
+    # Let CORS answer browser preflight requests before authentication checks.
+    if request.method == "OPTIONS":
+        return await call_next(request)
     if request.url.path == "/query":
         expected_internal = os.getenv("INTERNAL_QUERY_KEY", "")
         supplied_internal = request.headers.get("X-Internal-Query-Key", "")
