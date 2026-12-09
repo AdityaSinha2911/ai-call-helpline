@@ -17,6 +17,10 @@ class WebChatRequest(BaseModel):
 
 @router.post("/web-chat")
 async def web_chat(data: WebChatRequest):
+    # Public showcase uses synthetic/general queries only; never expose personal student records.
+    import re
+    if re.search(r"\\b\\d{8}\\b", data.message):
+        raise HTTPException(status_code=400, detail="Do not enter a student registration number in this public demo.")
     conversation_id = data.conversation_id or str(uuid.uuid4())
     if len(conversation_id) > 64:
         raise HTTPException(status_code=400, detail="Invalid conversation ID")
